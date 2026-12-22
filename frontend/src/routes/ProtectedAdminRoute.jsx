@@ -1,7 +1,7 @@
 // src/routes/ProtectedAdminRoute.jsx
 import React from 'react';
 import { Navigate, Outlet } from 'react-router-dom';
-import { getCurrentUser } from '../utils/authHelper'; 
+import { getCurrentUser } from '../utils/authhelper'; 
 
 export const ProtectedAdminRoute = () => {
   // 1. Check for token using both possible key names

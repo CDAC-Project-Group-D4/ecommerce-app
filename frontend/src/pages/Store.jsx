@@ -8,6 +8,7 @@ import { useSeller } from "../context/SellerContext.jsx";
 import "../css/SellerDashboard.css";
 import "../css/Store.css";
 import { useNavigate } from "react-router-dom";
+import { API_ORIGIN } from "../config/apiOrigin";
 
 const getImageUrl = (url) => {
     if (!url) return null;
@@ -21,7 +22,7 @@ const getImageUrl = (url) => {
     }
     const cleanPath = url.replace(/\\/g, "/");
     const formattedPath = cleanPath.startsWith("/") ? cleanPath : `/${cleanPath}`;
-    return `http://localhost:8080${formattedPath}`;
+    return `${API_ORIGIN}${formattedPath}`;
 };
 
 function Store() {

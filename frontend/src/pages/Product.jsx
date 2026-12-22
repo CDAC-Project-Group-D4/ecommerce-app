@@ -8,6 +8,7 @@ import { getAllCategories } from "../api/categoryApi";
 import { useSeller } from "../context/SellerContext.jsx";
 import "../css/SellerDashboard.css";
 import "../css/Product.css";
+import { API_ORIGIN } from "../config/apiOrigin";
 
 // Utility to ensure full backend image URL or blob preview
 const getImageUrl = (url) => {
@@ -17,7 +18,7 @@ const getImageUrl = (url) => {
     }
     const cleanPath = url.replace(/\\/g, "/");
     const formattedPath = cleanPath.startsWith("/") ? cleanPath : `/${cleanPath}`;
-    return `http://localhost:8080${formattedPath}`;
+    return `${API_ORIGIN}${formattedPath}`;
 };
 
 function Product() {

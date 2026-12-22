@@ -3,6 +3,7 @@ import Icon from "./Icon";
 import { signoutUser } from "../../api/authApi";
 import { useSeller } from "../../context/SellerContext";
 import "../../css/Sidebar.css";
+import { API_ORIGIN } from "../../config/apiOrigin";
 
 const getImageUrl = (url) => {
     if (!url) return null;
@@ -16,7 +17,7 @@ const getImageUrl = (url) => {
     }
     const cleanPath = url.replace(/\\/g, "/");
     const formattedPath = cleanPath.startsWith("/") ? cleanPath : `/${cleanPath}`;
-    return `http://localhost:8080${formattedPath}`;
+    return `${API_ORIGIN}${formattedPath}`;
 };
 
 const NAV_ITEMS = [

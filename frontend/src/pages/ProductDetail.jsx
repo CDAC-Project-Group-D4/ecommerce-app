@@ -2,9 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useParams, useLocation, useNavigate } from "react-router-dom";
 import { catalogApi, cartApi } from "../api/customerApi";
 import Navbar from "../components/Navbar";
-
-// Update this with your actual backend base URL if your server serves images dynamically
-const BACKEND_URL = "http://localhost:8080";
+import { API_ORIGIN as BACKEND_URL } from "../config/apiOrigin";
 
 export default function ProductDetails() {
   const { id } = useParams();

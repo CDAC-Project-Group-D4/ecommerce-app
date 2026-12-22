@@ -3,6 +3,7 @@ import Sidebar from "../components/sellerComponents/Sidebar";
 import SellerNavbar from "../components/sellerComponents/SellerNavbar";
 import { decideSellerReturn, getSellerReturns } from "../api/returnApi";
 import "../css/Returns.css";
+import { mediaUrl } from "../config/apiOrigin";
 
 function SellerReturns() {
     const [returns, setReturns] = useState([]);
@@ -74,8 +75,8 @@ function SellerReturns() {
                                 {request.imageUrls?.length > 0 && (
                                     <div className="return-evidence-gallery">
                                         {request.imageUrls.map((imageUrl, index) => (
-                                            <a href={`http://localhost:8080${imageUrl}`} target="_blank" rel="noreferrer" key={imageUrl}>
-                                                <img src={`http://localhost:8080${imageUrl}`} alt={`Customer evidence ${index + 1}`} />
+                                            <a href={mediaUrl(imageUrl)} target="_blank" rel="noreferrer" key={imageUrl}>
+                                                <img src={mediaUrl(imageUrl)} alt={`Customer evidence ${index + 1}`} />
                                             </a>
                                         ))}
                                     </div>

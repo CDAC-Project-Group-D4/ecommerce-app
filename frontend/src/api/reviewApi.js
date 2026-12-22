@@ -1,7 +1,8 @@
 import axios from "axios";
+import { apiUrl } from "../config/apiOrigin";
 
 const reviewApi = axios.create({
-    baseURL: "http://localhost:8080/api/reviews"
+    baseURL: apiUrl("/api/reviews")
 });
 
 reviewApi.interceptors.request.use((config) => {

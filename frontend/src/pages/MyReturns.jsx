@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { getMyReturns } from "../api/returnApi";
 import Navbar from "../components/Navbar";
 import "../css/Returns.css";
+import { mediaUrl } from "../config/apiOrigin";
 
 const getStatus = (request) => {
     const isReplacement = request.requestType === "REPLACE";
@@ -95,8 +96,8 @@ function MyReturns() {
                             {request.imageUrls?.length > 0 && (
                                 <div className="return-evidence-gallery">
                                     {request.imageUrls.map((imageUrl, index) => (
-                                        <a href={`http://localhost:8080${imageUrl}`} target="_blank" rel="noreferrer" key={imageUrl}>
-                                            <img src={`http://localhost:8080${imageUrl}`} alt={`Return evidence ${index + 1}`} />
+                                        <a href={mediaUrl(imageUrl)} target="_blank" rel="noreferrer" key={imageUrl}>
+                                            <img src={mediaUrl(imageUrl)} alt={`Return evidence ${index + 1}`} />
                                         </a>
                                     ))}
                                 </div>

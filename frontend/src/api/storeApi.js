@@ -1,7 +1,8 @@
 import axios from "axios";
+import { apiUrl } from "../config/apiOrigin";
 axios.defaults.withCredentials = true;
 
-const BASE_URL = "http://localhost:8080/api/store";
+const BASE_URL = apiUrl("/api/store");
 
 // get token header helper
 const getAuthHeader = () => {
