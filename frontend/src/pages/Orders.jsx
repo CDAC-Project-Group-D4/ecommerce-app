@@ -5,7 +5,7 @@ import { useOrders } from "../context/OrderContext";
 import Navbar from "../components/Navbar"; // 
 
 import OrderCard from "../components/customerComponents/Orders/OrderCard";
-import EmptyOrders from "../components/customerComponents/orders/EmptyOrders";
+import EmptyOrders from "../components/customerComponents/Orders/EmptyOrders";
 
 import "../css/Orders.css";
 
