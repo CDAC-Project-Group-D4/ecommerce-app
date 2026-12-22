@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getAllCategories } from "../../api/categoryApi";
+import { mediaUrl } from "../../config/apiOrigin";
 
 function Categories() {
 
@@ -40,7 +41,7 @@ function Categories() {
                         <div className="card shadow border-0 h-100">
 
                             <img
-                                src={`http://localhost:8080${category.imageUrl}`}
+                                src={mediaUrl(category.imageUrl)}
                                 className="card-img-top"
                                 style={{
                                     height: "220px",

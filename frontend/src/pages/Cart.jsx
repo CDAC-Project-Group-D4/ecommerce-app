@@ -4,9 +4,7 @@ import { useWishlist } from "../context/WishlistContext";
 import { useNavigate, Link } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import "../css/Cart.css";
-
-// Update this to your actual backend base URL if your server serves images dynamically
-const BACKEND_URL = "http://localhost:8080";
+import { API_ORIGIN as BACKEND_URL } from "../config/apiOrigin";
 
 function Cart() {
   const navigate = useNavigate();

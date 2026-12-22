@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
+import { apiUrl } from "../../../config/apiOrigin";
 
 export function ProfileTab() {
   const [user, setUser] = useState(null);
@@ -36,7 +37,7 @@ export function ProfileTab() {
         return;
       }
 
-      const res = await axios.get("http://localhost:8080/api/v1/users/me", {
+      const res = await axios.get(apiUrl("/api/v1/users/me"), {
         headers: { 
           Authorization: token.startsWith("Bearer ") ? token : `Bearer ${token}` 
         },
@@ -75,7 +76,7 @@ export function ProfileTab() {
       const token = localStorage.getItem("token") || localStorage.getItem("jwtToken");
 
       const response = await axios.put(
-        "http://localhost:8080/api/v1/users/change-password",
+        apiUrl("/api/v1/users/change-password"),
         {
           currentPassword: passwords.currentPassword,
           newPassword: passwords.newPassword,

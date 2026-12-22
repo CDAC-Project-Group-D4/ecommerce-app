@@ -1,7 +1,8 @@
 import axios from "axios";
+import { apiUrl } from "../config/apiOrigin";
 
 const API = axios.create({
-  baseURL: "http://localhost:8080/api/v1",
+  baseURL: apiUrl("/api/v1"),
 });
 
 export const getAllCategories = () => API.get("/categories");

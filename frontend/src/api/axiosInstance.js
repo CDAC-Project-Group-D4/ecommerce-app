@@ -1,7 +1,8 @@
 import axios from 'axios';
+import { apiUrl } from '../config/apiOrigin';
 
 const api = axios.create({
-  baseURL: 'http://localhost:8080/api', // Replace with backend URL
+  baseURL: apiUrl('/api'),
   headers: { 'Content-Type': 'application/json' },
 });
 

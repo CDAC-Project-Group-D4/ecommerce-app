@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestTemplate;
@@ -19,7 +20,9 @@ import java.util.Map;
 public class AIChatController {
 
     private final RestTemplate restTemplate = new RestTemplate();
-    private static final String PYTHON_AI_SERVICE_URL = "http://localhost:8000/ai/chat";
+
+    @Value("${ai.service.url}")
+    private String pythonAiServiceUrl;
 
     @PostMapping("/chat")
     public ResponseEntity<AIChatResponseDTO> chatWithAI(@Valid @RequestBody AIChatRequestDTO requestDTO) {
@@ -32,7 +35,7 @@ public class AIChatController {
             );
 
             ResponseEntity<Map> pythonResponse = restTemplate.postForEntity(
-                    PYTHON_AI_SERVICE_URL, requestEntity, Map.class
+                    pythonAiServiceUrl, requestEntity, Map.class
             );
 
             Map<?, ?> body = pythonResponse.getBody();

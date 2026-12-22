@@ -1,12 +1,11 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useCart } from "../../../context/CartContext";
+import { API_ORIGIN as BACKEND_URL } from "../../../config/apiOrigin";
 
 export const ProductCard = ({ product }) => {
   const [loading, setLoading] = useState(false);
   const [imgError, setImgError] = useState(false);
-
-  const BACKEND_URL = "http://localhost:8080";
 
   const imageSrc =
     product.imageUrl && product.imageUrl.startsWith("/")

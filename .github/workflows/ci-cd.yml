@@ -1,0 +1,253 @@
+name: CI/CD
+
+on:
+  push:
+    branches:
+      - main
+      - "feature/**"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        continue-on-error: true
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+
+      - name: Upload frontend build
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: frontend/dist
+          if-no-files-found: error
+
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: manager
+          MYSQL_DATABASE: ecommerce_db
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pmanager"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_NAME: ecommerce_db
+      DB_USER: root
+      DB_PASSWORD: manager
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      - name: Test and package
+        run: |
+          sed -i 's/\r$//' mvnw
+          chmod +x mvnw
+          ./mvnw -B -ntp verify
+
+      - name: Upload backend jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-jar
+          path: backend/target/ecommerce-*.jar
+          if-no-files-found: error
+
+  ai-service:
+    name: AI service
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ai-service
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: ai-service/requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Compile sources
+        run: python -m compileall -q .
+
+  package:
+    name: Package release
+    needs: [frontend, backend, ai-service]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release
+
+      - name: Upload release bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: ecommerce-release
+          path: release
+          if-no-files-found: error
+
+  deploy:
+    name: Deploy to AWS
+    needs: [frontend, backend, ai-service]
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: AWS role is not configured
+        if: vars.AWS_ROLE_ARN == ''
+        run: |
+          echo "The AWS stack is not connected yet."
+          echo "Create deploy/aws/ecommerce-stack.yml in CloudFormation, then set repository variables AWS_ROLE_ARN and AWS_REGION."
+
+      - name: Configure AWS credentials
+        if: vars.AWS_ROLE_ARN != ''
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'ap-south-1' }}
+
+      - name: Login to Amazon ECR
+        if: vars.AWS_ROLE_ARN != ''
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push images
+        if: vars.AWS_ROLE_ARN != ''
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+          TAG: ${{ github.sha }}
+        run: |
+          docker build -t "$REGISTRY/ecommerce-backend:$TAG" -t "$REGISTRY/ecommerce-backend:latest" backend
+          docker build -t "$REGISTRY/ecommerce-frontend:$TAG" -t "$REGISTRY/ecommerce-frontend:latest" frontend
+          docker build -t "$REGISTRY/ecommerce-ai:$TAG" -t "$REGISTRY/ecommerce-ai:latest" ai-service
+          docker push "$REGISTRY/ecommerce-backend:$TAG"
+          docker push "$REGISTRY/ecommerce-backend:latest"
+          docker push "$REGISTRY/ecommerce-frontend:$TAG"
+          docker push "$REGISTRY/ecommerce-frontend:latest"
+          docker push "$REGISTRY/ecommerce-ai:$TAG"
+          docker push "$REGISTRY/ecommerce-ai:latest"
+
+      - name: Roll out on EC2
+        if: vars.AWS_ROLE_ARN != ''
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+          TAG: ${{ github.sha }}
+        run: |
+          python3 << 'PY'
+          import base64, json, os, pathlib
+
+          registry = os.environ["REGISTRY"]
+          tag = os.environ["TAG"]
+          env_file = (
+              f"BACKEND_IMAGE={registry}/ecommerce-backend:{tag}\n"
+              f"FRONTEND_IMAGE={registry}/ecommerce-frontend:{tag}\n"
+              f"AI_IMAGE={registry}/ecommerce-ai:{tag}\n"
+          )
+
+          def b64(path=None, data=None):
+              raw = data if data is not None else pathlib.Path(path).read_bytes()
+              return base64.b64encode(raw).decode()
+
+          commands = [
+              "mkdir -p /opt/ecommerce",
+              f"echo {b64('deploy/aws/docker-compose.aws.yml')} | base64 -d > /opt/ecommerce/docker-compose.yml",
+              f"echo {b64('deploy/aws/up.sh')} | base64 -d > /opt/ecommerce/up.sh",
+              f"echo {b64(data=env_file.encode())} | base64 -d > /opt/ecommerce/.env",
+              "sed -i 's/\\r$//' /opt/ecommerce/docker-compose.yml /opt/ecommerce/up.sh",
+              "chmod +x /opt/ecommerce/up.sh",
+              "bash /opt/ecommerce/up.sh",
+          ]
+          pathlib.Path("/tmp/ssm-params.json").write_text(json.dumps({"commands": commands}))
+          PY
+          INSTANCE_ID=$(aws ssm get-parameter --name /ecommerce/instance-id --query Parameter.Value --output text)
+          CMD_ID=$(aws ssm send-command \
+            --instance-ids "$INSTANCE_ID" \
+            --document-name AWS-RunShellScript \
+            --comment "Deploy ecommerce ${TAG}" \
+            --timeout-seconds 1800 \
+            --parameters file:///tmp/ssm-params.json \
+            --query Command.CommandId --output text)
+          echo "SSM command ${CMD_ID} on ${INSTANCE_ID}"
+          STATUS=""
+          for _ in $(seq 1 60); do
+            STATUS=$(aws ssm get-command-invocation --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" --query Status --output text 2>/dev/null || true)
+            echo "status=${STATUS}"
+            case "$STATUS" in
+              Success)
+                break
+                ;;
+              Failed|Cancelled|TimedOut)
+                aws ssm get-command-invocation --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" \
+                  --query '[Status,StandardOutputContent,StandardErrorContent]' --output text
+                exit 1
+                ;;
+            esac
+            sleep 15
+          done
+          if [ "$STATUS" != "Success" ]; then
+            echo "Timed out waiting for the instance rollout"
+            exit 1
+          fi
+          PUBLIC_IP=$(aws ec2 describe-instances --instance-ids "$INSTANCE_ID" --query 'Reservations[0].Instances[0].PublicIpAddress' --output text)
+          echo "Site: http://${PUBLIC_IP}"
